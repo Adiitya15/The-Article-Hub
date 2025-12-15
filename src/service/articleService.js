@@ -32,7 +32,7 @@ class ArticleService {
 
     const [items, total] = await Promise.all([
       Article.find(query)
-        .populate("authorId","firstName")
+        .populate("authorId","firstName lastName")
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit)

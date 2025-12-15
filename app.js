@@ -6,8 +6,7 @@ const cors = require('cors')
 // DB Connection
 const connectDB =require('./src/config/db')
 // Routes Import
-const authRouter = require('./src/routes/authRoute')
-const articleRouter = require('./src/routes/articleRoutes')
+const Routes = require('./src/routes/indexRoute')
 
 const PORT = process.env.PORT
 
@@ -25,8 +24,8 @@ app.get('/health' ,(req,res)=>{
 })
 
 
-app.use('/api/auth',authRouter)
-app.use('/api/article',articleRouter)
+app.use('/api',Routes)
+
 
 
 app.listen(PORT,()=>{

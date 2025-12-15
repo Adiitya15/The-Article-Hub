@@ -111,7 +111,7 @@ class AuthService {
     const token = jwt.sign(
       { id: user._id, role: user.role },   
       process.env.JWT_SECRET,
-      { expiresIn: '30m'}
+      { expiresIn: '24hr'}
     )
     const response = {
       id: user._id,
