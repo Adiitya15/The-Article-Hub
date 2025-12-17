@@ -16,6 +16,8 @@ const sendEmail = async ({ to, subject, templateName, data }) => {
     const templatePath = path.join(__dirname, `../views/emails/${templateName}.ejs`)
     const html = await ejs.renderFile(templatePath, data);
 
+    
+
     //sends email
     await transporter.sendMail({
         from:process.env.USER_EMAIL,

@@ -96,6 +96,11 @@ class AuthService {
       error.statusCode=404
       throw error
     }
+    if (user.isDeleted) {
+    const error = new Error("Account has been deleted");
+    error.statusCode = 403;
+    throw error;
+    }
     if(!user.password){
       const error = new Error('Password not set. Please use the setup link from your email.')
       error.statusCode = 400

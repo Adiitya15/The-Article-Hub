@@ -1,19 +1,18 @@
-
-const jwt = require('jsonwebtoken');
-const User = require('../models/users');
-const{errorResponse,successResponse}=require('../utils/responseHandler')
+const jwt = require("jsonwebtoken");
+const User = require("../models/users");
+const { errorResponse, successResponse } = require("../utils/responseHandler");
 const userAuth = async (req, res, next) => {
   try {
     // Read token from Authorization header
-    const authHeader = req.header('Authorization');
+    const authHeader = req.header("Authorization");
 
-    if (!authHeader || !authHeader.startsWith('Bearer ')){
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
       return errorResponse(res, {
-        message: 'No token provided',
+        message: "No token provided",
         statusCode: 401,
       });
     }
-    const token = authHeader.replace('Bearer ', '').trim();
+    const token = authHeader.replace("Bearer ", "").trim();
 
     // Verify the token
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
@@ -22,27 +21,31 @@ const userAuth = async (req, res, next) => {
     // console.log("Checking ID:>",id)
     // console.log("Checking ID:>",decoded)
 
-
     // Find the user
     const user = await User.findById(id);
     if (!user) {
       return errorResponse(res, {
-        message: 'User not found',
+        message: "User not found",
         statusCode: 401,
       });
+    }
+    if (user.isDeleted) {
+      const error = new Error("Account has been deleted");
+      error.statusCode = 403;
+      throw error;
     }
 
     // Attach user to request
     req.user = user;
     next();
   } catch (err) {
-    console.error('Auth Error:', err);
+    console.error("Auth Error:", err);
     return errorResponse(res, {
-      message: 'Invalid or expired token',
+      message: "Invalid or expired token",
       statusCode: 401,
       data: err.message,
     });
   }
 };
 
-module.exports =  userAuth 
+module.exports = userAuth;

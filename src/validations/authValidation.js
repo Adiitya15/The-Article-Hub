@@ -72,3 +72,19 @@ exports.forgotPasswordValidation = Joi.object({
     })
 })
 
+exports.updateUserValidation = Joi.object({
+  firstName: Joi.string().min(3).trim().optional().messages({
+    "string.base": "First name must be a string",
+    "string.min": "First name must be at least 3 characters"
+  }),
+
+  lastName: Joi.string().min(3).trim().optional().messages({
+    "string.base": "Last name must be a string",
+    "string.min": "Last name must be at least 3 characters"
+  }),
+
+  role: Joi.string().valid("user", "admin").optional().messages({
+    "any.only": "Role must be either user or admin"
+  })
+});
+
