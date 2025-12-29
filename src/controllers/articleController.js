@@ -6,7 +6,7 @@ class ArticleController {
   async createArticle(req, res) {
     try {
       const { title, content, status } = req.body;
-      const imageUrl = req.file ? `/uploads/${req.file.filename}` : null;
+      const imageUrl = req.file ? `/uploads/${req.file.filename}` :  "/uploads/no-image.png";
 
       const result = await articleService.createArticle({
         title,

@@ -6,7 +6,9 @@ const userService = new UserService();
 class UserController {
   async getAllUsers(req, res) {
     try {
-      const users = await userService.getAllUsers();
+      const loggedInUserId = req.user._id
+
+      const users = await userService.getAllUsers(loggedInUserId);
 
       return successResponse(res, {
         message: "Users fetched successfully",
@@ -14,6 +16,7 @@ class UserController {
         data: users,
       });
     } catch (error) {
+      console.log("ERROR in getAllUsers controller: ", error)
       return errorResponse(res, {
         message: error.message || "Failed to fetch users",
         statusCode: error.statusCode || 500,
@@ -100,6 +103,32 @@ class UserController {
       });
     }
   }
+
+  async getUserById(req, res) {
+  try {
+    const { id: userId } = req.params;
+    const loggedInUser = req.user;
+
+    const user = await userService.getUserById({
+      userId,
+      loggedInUser,
+    });
+
+    return successResponse(res, {
+      message: "User fetched successfully",
+      statusCode: 200,
+      data: user,
+    });
+
+  } catch (error) {
+    return errorResponse(res, {
+      message: error.message || "Failed to fetch user",
+      statusCode: error.statusCode || 500,
+      data: [],
+    });
+  }
+}
+
 }
 
 module.exports = UserController;

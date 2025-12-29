@@ -63,6 +63,8 @@ class AuthService {
       throw error
     }
 
+    console.log("decode>>>",decoded)
+
     //Fetch user
     const user = await this.getUserById(decoded.id)
     if (!user) {

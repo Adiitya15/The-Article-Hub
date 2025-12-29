@@ -10,7 +10,8 @@ const {updateUserValidation} = require('../validations/authValidation')
 const userController = new UserController()
 router.post("/create",authMiddleware,authorizeRole(["admin"]),userController.createUser)
 router.get('/all',authMiddleware,authorizeRole(["admin"]),userController.getAllUsers);
-router.put("/update/:id",authMiddleware,upload.single('profileImage'),validate(updateUserValidation),userController.updateUser)
-router.delete("/delete/:id",authMiddleware,userController.deleteUser);
+router.put("/:id",authMiddleware,upload.single('profileImage'),validate(updateUserValidation),userController.updateUser)
+router.delete("/:id",authMiddleware,userController.deleteUser);
+router.get("/:id",authMiddleware,userController.getUserById);
 
 module.exports=router

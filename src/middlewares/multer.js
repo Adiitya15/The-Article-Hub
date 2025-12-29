@@ -14,20 +14,20 @@ const storage = multer.diskStorage({
 const fileFilter = (req,file,cb)=>{
         // const fileTypes =/jpg|png|pdf|jpeg/ //regular expression only containing these files
         // const ext = path.extname(file.originalname).toLowerCase() //returns .png
-        const fileTypes = ['image/jpeg', 'image/png', 'application/pdf'];
+        const fileTypes = ['image/jpeg', 'image/png'];
         const mime = file.mimetype //returns application/pdf
         // console.log('Ext:', ext, '| Mime:', mime);
         if(fileTypes.includes(file.mimetype)){
             cb(null,true)  //acccept file
         }else{
-            cb(new Error("Only JPG, PNG and pdf files are allowed")) //reject file
+            cb(new Error("Only JPG, PNG files are allowed")) //reject file
         }
         
     }
 //upload middleware
 const upload = multer({
     storage:storage,
-    limits:{fileSize:1*1024*1024},
+    limits:{fileSize:10*1024*1024},
     fileFilter
 })
 

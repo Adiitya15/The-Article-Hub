@@ -3,8 +3,10 @@ const jwt = require("jsonwebtoken");
 const sendEmail = require("../utils/email");
 
 class UserService {
-  async getAllUsers() {
-    const users = await User.find({ isDeleted: false })
+  async getAllUsers(loggedInUserId) {
+    const query = { isDeleted: false , _id: { $ne: loggedInUserId } }
+    console.log("query", query)
+    const users = await User.find(query)
       .select("-password")
       .sort({ createdAt: -1 });
 
@@ -61,12 +63,13 @@ class UserService {
     }
 
     // 2️ Check existing user
-    const existingUser = await User.findOne({ email });
+    const existingUser = await User.findOne({ email: email });
+    console.log("existing user>>>",existingUser)
 
     if (existingUser) {
       if (!existingUser.isEmailVerified) {
-        const error = new Error("User exists but email not verified.");
-        error.statusCode = 400;
+        const error = new Error("User exists but email not verified.")
+        error.statusCode = 400
         throw error;
       }
 
@@ -74,12 +77,7 @@ class UserService {
       error.statusCode = 400;
       throw error;
     }
-
-    // 3️ Generate JWT token (30 min)
-    const token = jwt.sign({ email }, process.env.JWT_SECRET, {
-      expiresIn: "30m",
-    });
-
+    
     // 4️ Role enforcement
     let userRole = "user";
     if (creator.role === "admin" && role) {
@@ -95,6 +93,14 @@ class UserService {
       profileImage: "/uploads/profile.avif",
       isEmailVerified: false,
     });
+
+    const payload = {id:user._id}
+    const secretKey=process.env.JWT_SECRET
+
+    // 3️ Generate JWT token (30 min)
+    const token = jwt.sign(payload,secretKey,{expiresIn:'7d'})
+
+    console.log("token:>>>",token)
 
     const setupLink = `${process.env.FRONTEND_URL}/setup-password/${token}`;
 
@@ -157,6 +163,34 @@ class UserService {
       isDeleted: user.isDeleted,
     };
   }
+
+  async getUserById({ userId, loggedInUser }) {
+
+  // 1️ Authorization
+  const isAdmin = loggedInUser.role === "admin";
+  const isSelf = loggedInUser._id.toString() === userId;
+
+  if (!isAdmin && !isSelf) {
+    const error = new Error("You are not allowed to access this user");
+    error.statusCode = 403;
+    throw error;
+  }
+
+  // 2️ Fetch user (exclude soft-deleted)
+  const user = await User.findOne({
+    _id: userId,
+    isDeleted: { $ne: true },
+  }).select("-password");
+
+  if (!user) {
+    const error = new Error("User not found");
+    error.statusCode = 404;
+    throw error;
+  }
+
+  return user;
+}
+
 }
 
 module.exports = UserService;

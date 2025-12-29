@@ -14,7 +14,7 @@ const ArticleSchema = new mongoose.Schema(
     },
     imageUrl: {
       type: String,
-      default: null,
+      default: "/uploads/no-image.png"
     },
     status: {
       type: String,
