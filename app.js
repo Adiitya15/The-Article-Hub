@@ -1,19 +1,19 @@
-const express = require('express')
-require('dotenv').config()
+const express = require("express")
+require ('dotenv').config()
 const cookieParser = require('cookie-parser')
-const path = require('path')
 const cors = require('cors')
 // DB Connection
 const connectDB =require('./src/config/db')
 // Routes Import
 const Routes = require('./src/routes/indexRoute')
+const path = require('path')
 
 const PORT = process.env.PORT
 
 const app =express() 
 app.use(express.json())
 app.use(cookieParser())
-app.use(cors());
+app.use(cors())
 app.use(express.urlencoded({extended:true}))
 connectDB() 
 

@@ -23,4 +23,5 @@ exports.updateArticleValidation = Joi.object({
   title: Joi.string().min(3).max(200),
   content: Joi.string().min(10),
   status: Joi.string().valid("draft", "published"),
-}).min(1);
+  imageAction: Joi.string().valid("set-default").optional(), // ← Add this line
+}).min(1)

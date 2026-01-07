@@ -1,25 +1,28 @@
 const Article = require("../models/article");
 const jwt = require("jsonwebtoken");
 const bcrypt = require("bcrypt");
+const mongoose = require('mongoose');
 
 class ArticleService {
+  
   async createArticle({ title, content, status, imageUrl, authorId }) {
-    const result = await Article.create({
+    return await Article.create({
       title,
       content,
       status: status || "draft",
-      imageUrl: imageUrl || null,
-      authorId: authorId,
+      imageUrl, // undefined → model default applies
+      authorId,
     });
-    return result;
-  }
+  
+}
 
   async allArticles({ page = 1, limit = 10, search = "", status, authorId }) {
-    const query = {};
+    
+    const query = {isDeleted: false,};
 
     if (status) query.status = status;
 
-    if (authorId) query.authorId = authorId;
+    if (authorId) query.authorId = new mongoose.Types.ObjectId(authorId);
 
     if (search) {
       query.$or = [
@@ -30,20 +33,56 @@ class ArticleService {
 
     const skip = (page - 1) * limit;
 
-    const [items, total] = await Promise.all([
-      Article.find(query)
-        .populate("authorId","firstName lastName")
-        .sort({ createdAt: -1 })
-        .skip(skip)
-        .limit(limit)
-        .lean(),
-      Article.countDocuments(query),
-    ]);
-    return {
-      items,
-      total,
-    };
-  }
+    const result = await Article.aggregate([
+    {$match:query},
+    {
+    $lookup: {
+      from: "users",
+      let: { localVar: "$authorId" },
+      pipeline: [
+        {
+          $match: {
+            $expr: {
+              $eq: ["$_id", "$$localVar"]
+            }
+          }
+        },
+        {
+          $project: {
+            firstName: 1,
+            lastName: 1,
+            _id: 1
+          }
+        }
+      ],
+      as: "author"
+    }
+  },
+  {
+    $unwind: {
+      path: "$author",
+      preserveNullAndEmptyArrays: true
+    }},
+    {$sort:{createdAt:-1}},
+
+   {
+      $facet: {
+        items: [
+          { $skip: skip },
+          { $limit: limit }
+        ],
+        total: [
+          { $count: "count" }
+        ]
+      }
+    }
+  ]);
+
+  return {
+    items: result[0].items,
+    total: result[0].total[0]?.count || 0
+  };
+} 
   
   async getArticleById({ id }) {
     return Article.findOne({ _id: id, isDeleted: false })
@@ -51,24 +90,29 @@ class ArticleService {
       .lean();
   }
 
-  async updateArticle({ id, data, requester, imageUrl }) {
-    const baseFilter = { _id: id, isDeleted: false };
-    if (requester.role !== "admin") {
-      baseFilter.authorId = requester._id || requester.id;
-    }
+ async updateArticle({ id, data, requester }) {
+  const baseFilter = { _id: id, isDeleted: false };
 
-    const update = {};
-    if (data.title !== undefined) update.title = data.title;
-    if (data.content !== undefined) update.content = data.content;
-    if (data.status !== undefined) update.status = data.status; // 'draft' | 'published'
-    if (imageUrl !== undefined) update.imageUrl = imageUrl;
-
-    const updated = await Article.findOneAndUpdate(baseFilter, update, {
-      new: true,
-    }).populate("authorId", "firstName email role");
-
-    return updated; 
+  if (requester.role !== "admin") {
+    baseFilter.authorId = requester._id || requester.id;
   }
+
+  // The data object already contains imageUrl from the controller
+  const update = { ...data };
+
+  console.log("🔧 Service updating article with:", update);
+
+  const updated = await Article.findOneAndUpdate(
+    baseFilter,
+    update,
+    { new: true }
+  ).populate("authorId", "firstName email role");
+
+  console.log("✅ Service updated article, imageUrl:", updated?.imageUrl);
+
+  return updated;
+}
+
 
   async softDeleteArticle({ id, requester }) {
     const baseFilter = { _id: id, isDeleted: false };

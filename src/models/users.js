@@ -20,6 +20,11 @@ const userSchema = new mongoose.Schema(
       type: String,
       enum: ["user", "admin"],
       default: "user",
+    },  
+    status:{
+      type: String,
+      enum:['active','inactive'],
+      default:'active'
     },
     password: {
       type: String,
@@ -30,7 +35,8 @@ const userSchema = new mongoose.Schema(
     },
     profileImage: {
       type: String,
-      default: null,
+      allowNull:false,
+      default: "/uploads/profile.avif"
     },
     isDeleted: {
       type: Boolean,

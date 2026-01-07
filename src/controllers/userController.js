@@ -4,26 +4,39 @@ const { successResponse, errorResponse } = require("../utils/responseHandler");
 const userService = new UserService();
 
 class UserController {
-  async getAllUsers(req, res) {
-    try {
-      const loggedInUserId = req.user._id
+ async getAllUsers(req, res) {
+  try {
+    const loggedInUserId = req.user._id;
 
-      const users = await userService.getAllUsers(loggedInUserId);
+    // 1️⃣ Read pagination from query
+    const page = Number(req.query.page) || 1;
+    const limit = Number(req.query.limit) || 10;
 
-      return successResponse(res, {
-        message: "Users fetched successfully",
-        statusCode: 200,
-        data: users,
-      });
-    } catch (error) {
-      console.log("ERROR in getAllUsers controller: ", error)
-      return errorResponse(res, {
-        message: error.message || "Failed to fetch users",
-        statusCode: error.statusCode || 500,
-        data: [],
-      });
-    }
+    // 2️⃣ Fetch paginated users
+    const users = await userService.getAllUsers(
+      loggedInUserId,
+      page,
+      limit
+    );
+
+    // 3️⃣ Send response
+    return successResponse(res, {
+      message: "Users fetched successfully",
+      statusCode: 200,
+      data: users,
+    });
+
+  } catch (error) {
+    console.log("ERROR in getAllUsers controller:", error);
+
+    return errorResponse(res, {
+      message: error.message || "Failed to fetch users",
+      statusCode: error.statusCode || 500,
+      data: [],
+    });
   }
+}
+
 
   async updateUser(req, res) {
     const { id: userId } = req.params;
@@ -33,8 +46,9 @@ class UserController {
 
     // 👇 include uploaded image
     if (req.file) {
-      updateData.profileImage = req.file.filename;
+      updateData.profileImage = `/uploads/${req.file.filename}`;
     }
+
 
     const updatedUser = await userService.updateUser({
       userId,
@@ -129,6 +143,28 @@ class UserController {
   }
 }
 
+async toggleUserStatus(req, res) {
+  try {
+    const { id } = req.params;
+    const adminId = req.user._id.toString();
+    
+    // Compare properly - both should be strings
+    const targetUserId = id.toString();
+    
+    const result = await userService.toggleUserStatus(targetUserId, adminId);
+    return successResponse(res, {
+      message: `User status changed to ${result.status} successfully`,
+      statusCode: 200,
+      data: result,
+    });
+  } catch (error) {
+    return errorResponse(res, {
+      message: error.message,
+      statusCode: error.statusCode || 500,
+      data: [],
+    });
+  }
+}
 }
 
 module.exports = UserController;

@@ -90,7 +90,10 @@ class AuthService {
     return { message: 'Password set successfully. You can now log in.' };
   }
 
-  
+  // services/userService.js
+// controllers/userController.js
+// services/userService.js
+
   async login({email,password}){
     const user= await this.getUserByEmail(email)
     if(!user){
@@ -103,6 +106,12 @@ class AuthService {
     error.statusCode = 403;
     throw error;
     }
+        if (user.status === 'inactive') {
+      const error = new Error('Your account is inactive. Please contact support.');
+      error.statusCode = 403;
+      throw error;
+    }
+
     if(!user.password){
       const error = new Error('Password not set. Please use the setup link from your email.')
       error.statusCode = 400
@@ -118,19 +127,20 @@ class AuthService {
     const token = jwt.sign(
       { id: user._id, role: user.role },   
       process.env.JWT_SECRET,
-      { expiresIn: '24hr'}
+      { expiresIn: '24h'}
     )
     const response = {
-      id: user._id,
+      _id: user._id,
       firstName: user.firstName,
       lastName: user.lastName,
-      role: user.role
+      role: user.role,
+      email:user.email
     }
     return {
       message: 'Login successful',
       token,                 
       user: response,
-      expiresIn: 1800        
+      expiresIn: 120        
     }
   }
   async forgotPassword({ email }) {

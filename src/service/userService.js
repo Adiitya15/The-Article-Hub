@@ -3,15 +3,36 @@ const jwt = require("jsonwebtoken");
 const sendEmail = require("../utils/email");
 
 class UserService {
-  async getAllUsers(loggedInUserId) {
-    const query = { isDeleted: false , _id: { $ne: loggedInUserId } }
-    console.log("query", query)
-    const users = await User.find(query)
-      .select("-password")
-      .sort({ createdAt: -1 });
+  async getAllUsers(loggedInUserId, page = 1, limit = 10) {
+    const skip = (page - 1) * limit;
+
+    const users = await User.aggregate([
+      {
+        $match: {
+          isDeleted: false,
+          _id: { $ne: loggedInUserId }
+        }
+      },
+      {
+        $sort: { createdAt: -1 }
+      },
+      {
+        $skip: skip
+      },
+      {
+        $limit: limit
+      },
+      {
+        $project: {
+          password: 0
+        }
+      }
+    ]);
 
     return users;
   }
+
+
 
   async updateUser({ userId, loggedInUser, updateData }) {
     // 1️ Authorization check
@@ -90,7 +111,7 @@ class UserService {
       lastName,
       email,
       role: userRole,
-      profileImage: "/uploads/profile.avif",
+      //profileImage: "/uploads/profile.avif",
       isEmailVerified: false,
     });
 
@@ -191,6 +212,36 @@ class UserService {
   return user;
 }
 
+async toggleUserStatus(userId, adminId) {
+  // Convert both to strings for comparison
+  const targetUserId = userId.toString();
+  const currentAdminId = adminId.toString();
+  
+  // Prevent admin from changing their own status
+  if (targetUserId === currentAdminId) {
+    const error = new Error('You cannot change your own status');
+    error.statusCode = 403;
+    throw error;
+  }
+  
+  const user = await User.findById(userId);
+  
+  if (!user) {
+    const error = new Error('User not found');
+    error.statusCode = 404;
+    throw error;
+  }
+  
+  // Toggle the status
+  user.status = user.status === 'active' ? 'inactive' : 'active';
+  await user.save();
+  
+  // Return user without password
+  const userObject = user.toObject();
+  delete userObject.password;
+  
+  return userObject;
+}
 }
 
 module.exports = UserService;

@@ -35,6 +35,13 @@ const userAuth = async (req, res, next) => {
       throw error;
     }
 
+     if (user.status === 'inactive') {
+      return errorResponse(res, {
+        message: "Your account is inactive. Please contact support.",
+        statusCode: 403,
+      });
+    }
+
     // Attach user to request
     req.user = user;
     next();

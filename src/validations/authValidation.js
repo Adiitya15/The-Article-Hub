@@ -85,6 +85,10 @@ exports.updateUserValidation = Joi.object({
 
   role: Joi.string().valid("user", "admin").optional().messages({
     "any.only": "Role must be either user or admin"
+  }),
+    profileImage: Joi.string().uri().optional().messages({
+    "string.base": "Profile image must be a string",
+    "string.uri": "Profile image must be a valid URL"
   })
 });
 

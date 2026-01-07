@@ -4,6 +4,8 @@ const UserController = require('../controllers/userController')
 const validate = require('../middlewares/validate')
 const authMiddleware = require("../middlewares/authMiddleware");
 const authorizeRole = require("../middlewares/authorizeRole");
+const userAuth = require('../middlewares/authMiddleware')
+
 const upload = require('../middlewares/multer')
 const {updateUserValidation} = require('../validations/authValidation')
 
@@ -13,5 +15,7 @@ router.get('/all',authMiddleware,authorizeRole(["admin"]),userController.getAllU
 router.put("/:id",authMiddleware,upload.single('profileImage'),validate(updateUserValidation),userController.updateUser)
 router.delete("/:id",authMiddleware,userController.deleteUser);
 router.get("/:id",authMiddleware,userController.getUserById);
+router.patch('/status/:id', userAuth,authorizeRole(['admin']),userController.toggleUserStatus);
+
 
 module.exports=router
